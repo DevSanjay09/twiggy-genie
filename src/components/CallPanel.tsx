@@ -139,7 +139,7 @@ export function CallPanel({
   }, [cleanupTurn]);
 
   const speakText = useCallback(async (text: string, languageCode?: string): Promise<void> => {
-    const clean = toShortSpoken(text, 160);
+    const clean = toShortSpoken(text, 450);
     if (!clean || !activeRef.current) return;
     setLastSpoken(clean);
     setPhase("speaking");

@@ -188,7 +188,7 @@ export default function HomePage() {
   async function speakReply(text: string, languageCode?: string) {
     if (muted || !text.trim()) return;
     try {
-      const spoken = text.replace(/\s+/g, " ").trim().slice(0, 220);
+      const spoken = text.replace(/\s+/g, " ").trim().slice(0, 450);
       const res = await fetch("/api/voice/tts", {
         method: "POST",
         headers: { "content-type": "application/json" },
