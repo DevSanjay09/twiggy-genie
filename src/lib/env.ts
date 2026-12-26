@@ -1,5 +1,11 @@
 import { z } from "zod";
 
+function cleanEnvValue(value: string | undefined): string | undefined {
+  if (value === undefined) return undefined;
+  const trimmed = value.trim();
+  return trimmed.length > 0 ? trimmed : undefined;
+}
+
 const envSchema = z.object({
   DATABASE_URL: z.string().min(1).default(""),
   APP_URL: z.string().url().default("http://localhost:3000"),
@@ -31,9 +37,35 @@ export type AppEnv = z.infer<typeof envSchema>;
 
 let cached: AppEnv | null = null;
 
+function buildNormalizedEnv(): Record<string, string | undefined> {
+  const raw: Record<string, string | undefined> = {};
+  for (const [k, v] of Object.entries(process.env)) {
+    raw[k] = cleanEnvValue(v);
+  }
+
+  // Fallback to Vercel's automatic deployment URL when APP_URL is unset or empty.
+  if (!raw.APP_URL && raw.VERCEL_URL) {
+    raw.APP_URL = `https://${raw.VERCEL_URL}`;
+  } else if (raw.APP_URL && !/^https?:\/\//i.test(raw.APP_URL)) {
+    raw.APP_URL = `https://${raw.APP_URL}`;
+  }
+
+  if (raw.LLM_PROVIDER) {
+    raw.LLM_PROVIDER = raw.LLM_PROVIDER.toLowerCase();
+  }
+
+  return raw;
+}
+
 export function getEnv(): AppEnv {
   if (!cached) {
-    cached = envSchema.parse(process.env);
+    const parsed = envSchema.safeParse(buildNormalizedEnv());
+    if (!parsed.success) {
+      const badKeys = parsed.error.issues.map((i) => i.path.join(".")).join(", ");
+      // Throw plain Error so errorResponse never masks env misconfig as 400 "Invalid request input".
+      throw new Error(`Invalid server environment variable(s): ${badKeys}`);
+    }
+    cached = parsed.data;
   }
   return cached;
 }
