@@ -39,7 +39,12 @@ curl -X POST https://twiggy-genie-tan-ten.vercel.app/api/eval/token \
 ```
 
 ## Test logins
-No default passwords are hardcoded or seeded. Create an account directly at `https://twiggy-genie-tan-ten.vercel.app/login` (**Create account** tab), or mint a fresh isolated eval user + Bearer token with `POST /api/eval/token` above.
+Create an account directly at `https://twiggy-genie-tan-ten.vercel.app/login` (**Create account** tab), or mint a fresh isolated eval user + Bearer token with `POST /api/eval/token` above.
+
+Demo account for quick manual testing:
+- **Email:** `demo@twiggy.com`
+- **Password:** `twiggy123456`
+- *Note: No custom address, diet, or allergens have been pre-set on this demo account — visit **Profile** (`/profile`) after signing in to set your city, delivery address, diet, allergens, and optional budget for testing.*
 
 ## Feature status
 | Requirement | Status |
