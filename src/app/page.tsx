@@ -725,9 +725,37 @@ export default function HomePage() {
       body: JSON.stringify({ restaurant_id: cart.restaurant_id }),
     });
     if (!res.ok) return;
-    const data = (await res.json()) as { share_path?: string };
-    if (data.share_path) {
-      router.push(data.share_path);
+    const data = (await res.json()) as {
+      code?: string;
+      share_path?: string;
+      restaurant_name?: string;
+    };
+    if (!data.share_path) return;
+
+    const fullUrl =
+      typeof window !== "undefined"
+        ? `${window.location.origin}${data.share_path}`
+        : data.share_path;
+
+    const linkMsg: ChatMessage = {
+      id: crypto.randomUUID(),
+      role: "assistant",
+      content: `Group order link ready for ${data.restaurant_name ?? "your restaurant"}! Share this link so friends can add safe dishes:\n${fullUrl}`,
+    };
+    setMessages((prev) => {
+      const next = [...prev, linkMsg].slice(-10);
+      writeClientCache<CachedChatState>("chat", {
+        email,
+        conversation_id: conversationId,
+        messages: next,
+        cart,
+        pending_preview: preview,
+      });
+      return next;
+    });
+    setShowGroupNudge(false);
+    if (typeof navigator !== "undefined" && navigator.clipboard) {
+      void navigator.clipboard.writeText(fullUrl).catch(() => {});
     }
   }
 
