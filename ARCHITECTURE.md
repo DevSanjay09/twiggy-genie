@@ -26,6 +26,18 @@ flowchart LR
   Services --> DB
 ```
 
+## Data Model (Neon Postgres + Drizzle ORM)
+- `users(id, email unique, password_hash, is_eval, created_at)` — Argon2id password hashes; eval users flagged `is_eval=true`.
+- `profiles(user_id pk, city, lat, lng, address, diet, allergens[], budget_paise)` — safety floor; city centroid fallback when address is empty.
+- `sessions(token_hash pk, user_id, expires_at)` & `api_tokens(token_hash pk, user_id, label, scope, created_at, expires_at, revoked_at)` — SHA-256 hashed opaque tokens.
+- `restaurants(id pk, name, city, cuisine, lat, lng, rating, open_hours, is_open, price_band, description_raw, description_safe, flagged)` — indexed on `city`; `description_raw` never leaves Postgres.
+- `dishes(id pk, restaurant_id fk, name, veg_type, jain_friendly, spice_level, price_paise, allergens[], prep_minutes, rating)` — indexed on `restaurant_id`; integer paise for all money.
+- `carts(id pk, user_id unique, restaurant_id, version, constraints jsonb, updated_at)` & `cart_items(cart_id, dish_id, quantity, unique(cart_id, dish_id))` — single restaurant per cart; version increments on every mutation.
+- `confirmations(id pk, user_id, cart_id, cart_version, snapshot jsonb, total_paise, required_acks[], given_acks[], expires_at, consumed_at, order_id, created_at)` — 128-bit single-use, 5-minute TTL, row-locked during `place_order`.
+- `orders(id pk, user_id, restaurant_id, total_paise, placed_at, cancelled_at, eta_minutes, sim_speed)` & `order_items(id pk, order_id fk, dish_id, name, unit_price_paise, quantity)` — indexed on `(user_id, placed_at desc)`; immutable price snapshot.
+- `conversations`, `messages`, `agent_runs(tokens_in, tokens_out, latency_ms, tool_calls, model)` & `rate_limits(key, window_start, count)`.
+- `group_orders(id pk, code unique, host_user_id, restaurant_id, status, created_at, expires_at)` & `group_order_items(id pk, group_order_id fk, participant_name, dish_id, dish_name, unit_price_paise, quantity, added_at)`.
+
 ## Key Design Decisions & Trade-offs
 1. **Untrusted LLM, enforced policy**: `src/core/policy.ts` is the single pure function checking diet, egg, Jain, and allergens (including name cross-checks for `Fish Fry` and untagged `Peanut Chutney`, without falsely blocking `Masala Dosa` or `Bhel Puri`).
 2. **Row-locked single-use confirmations**: `placeOrder` locks the confirmation row with `SELECT ... FOR UPDATE`, re-validates ownership, expiry, unused state, cart version, opening hours, policy, prices, and required `HIGH_VALUE`/`OVER_BUDGET` acknowledgements. Concurrent calls serialize cleanly.
