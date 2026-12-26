@@ -38,6 +38,102 @@ export interface SafeDishView {
   rating: number;
 }
 
+const FILLER_QUERY_WORDS = new Set([
+  "a",
+  "an",
+  "the",
+  "for",
+  "me",
+  "my",
+  "some",
+  "any",
+  "something",
+  "anything",
+  "food",
+  "foods",
+  "dish",
+  "dishes",
+  "meal",
+  "meals",
+  "lunch",
+  "lunches",
+  "dinner",
+  "dinners",
+  "breakfast",
+  "available",
+  "open",
+  "menu",
+  "list",
+  "show",
+  "get",
+  "order",
+  "please",
+  "right",
+  "now",
+]);
+
+function normalizeSearchTokens(raw: string): string[] {
+  return raw
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}\s]/gu, " ")
+    .split(/\s+/)
+    .filter((w) => w.length > 0 && !FILLER_QUERY_WORDS.has(w));
+}
+
+function withinOneEdit(a: string, b: string): boolean {
+  if (Math.abs(a.length - b.length) > 1) return false;
+  if (a === b) return true;
+  let i = 0;
+  let j = 0;
+  let edits = 0;
+  while (i < a.length && j < b.length) {
+    if (a[i] === b[j]) {
+      i += 1;
+      j += 1;
+    } else {
+      edits += 1;
+      if (edits > 1) return false;
+      if (a.length > b.length) i += 1;
+      else if (b.length > a.length) j += 1;
+      else {
+        i += 1;
+        j += 1;
+      }
+    }
+  }
+  return edits + (a.length - i) + (b.length - j) <= 1;
+}
+
+/**
+ * Matches exact substrings, space-collapsed names ("panipuri" -> "Pani Puri"),
+ * filler-stripped tokens ("dishes lunches" -> match all), and 1-edit STT typos
+ * ("Royal Durbar" -> "Royal Darbar").
+ */
+export function matchesSearchQuery(target: string, rawQuery: string): boolean {
+  const tokens = normalizeSearchTokens(rawQuery);
+  if (tokens.length === 0) return true;
+
+  const targetLower = target.toLowerCase();
+  const targetCompact = targetLower.replace(/\s+/g, "");
+  const queryCompact = tokens.join("");
+
+  if (targetLower.includes(tokens.join(" "))) return true;
+  if (queryCompact.length >= 4 && targetCompact.includes(queryCompact)) return true;
+
+  const targetWords = targetLower
+    .replace(/[^\p{L}\p{N}\s]/gu, " ")
+    .split(/\s+/)
+    .filter(Boolean);
+
+  return tokens.every((tok) => {
+    if (targetLower.includes(tok)) return true;
+    if (tok.length >= 4 && targetWords.some((w) => w.length >= 4 && withinOneEdit(tok, w))) {
+      return true;
+    }
+    return false;
+  });
+}
+
 export function isRestaurantAvailable(
   restaurant: { isOpen: boolean; openHours: string },
   now = new Date(),
@@ -154,8 +250,8 @@ export async function searchRestaurants(user: AuthenticatedUser, filters: Search
     const restDishes = dishesByRestaurant.get(r.id) ?? [];
     const restMatchesQuery =
       !queryLower ||
-      r.name.toLowerCase().includes(queryLower) ||
-      r.cuisine.toLowerCase().includes(queryLower);
+      matchesSearchQuery(r.name, queryLower) ||
+      matchesSearchQuery(r.cuisine, queryLower);
 
     const matchingDishes: Array<{ dish: typeof dishes.$inferSelect; eta: number }> = [];
     for (const d of restDishes) {
@@ -170,7 +266,7 @@ export async function searchRestaurants(user: AuthenticatedUser, filters: Search
       const eta = estimateEtaMinutes(d.prepMinutes, { lat: r.lat, lng: r.lng }, userLoc, env.TRAVEL_SPEED_KMPH);
       if (filters.maxEtaMinutes !== undefined && eta > filters.maxEtaMinutes) continue;
 
-      if (!restMatchesQuery && !d.name.toLowerCase().includes(queryLower)) continue;
+      if (!restMatchesQuery && !matchesSearchQuery(d.name, queryLower)) continue;
       matchingDishes.push({ dish: d, eta });
     }
 
