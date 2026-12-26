@@ -856,33 +856,6 @@ export default function HomePage() {
                     &ldquo;kuch teekha mangwao, 300 ke andar, mungfali nahi&rdquo;
                   </button>
                 </div>
-
-                {(suggestions.length > 0 || frequentItems.length > 0) && (
-                  <div className="flex max-w-lg flex-wrap justify-center gap-1.5">
-                    {suggestions.map((s) => (
-                      <button
-                        key={s.label}
-                        type="button"
-                        onClick={() => setInput(s.prompt)}
-                        className="rounded-full border border-curry/25 bg-curry/6 px-3 py-1 text-[11px] font-medium text-ink hover:bg-curry/12"
-                      >
-                        {s.label}
-                      </button>
-                    ))}
-                    {frequentItems.map((f) => (
-                      <button
-                        key={f.dish_id}
-                        type="button"
-                        onClick={() =>
-                          setInput(`Order ${f.dish_name} from ${f.restaurant_name} again`)
-                        }
-                        className="rounded-full border border-ink/15 bg-white px-3 py-1 text-[11px] font-medium text-ink/80 hover:bg-ink/5 tabular-nums"
-                      >
-                        Frequent: {f.dish_name} · ₹{f.price_rupees}
-                      </button>
-                    ))}
-                  </div>
-                )}
               </div>
             ) : null}
 
@@ -1022,6 +995,33 @@ export default function HomePage() {
 
             <div ref={endRef} />
           </div>
+
+          {(suggestions.length > 0 || frequentItems.length > 0) && !busy && !inCall && (
+            <div className="flex gap-1.5 overflow-x-auto border-t border-ink/10 bg-steel/40 px-3 py-2">
+              {suggestions.map((s) => (
+                <button
+                  key={s.label}
+                  type="button"
+                  onClick={() => setInput(s.prompt)}
+                  className="shrink-0 rounded-full border border-curry/25 bg-curry/8 px-2.5 py-1 text-[11px] font-medium text-ink hover:bg-curry/15"
+                >
+                  {s.label}
+                </button>
+              ))}
+              {frequentItems.map((f) => (
+                <button
+                  key={f.dish_id}
+                  type="button"
+                  onClick={() =>
+                    setInput(`Order ${f.dish_name} from ${f.restaurant_name} again`)
+                  }
+                  className="shrink-0 rounded-full border border-ink/15 bg-white px-2.5 py-1 text-[11px] font-medium text-ink/80 hover:bg-ink/5 tabular-nums"
+                >
+                  Frequent: {f.dish_name} · ₹{f.price_rupees}
+                </button>
+              ))}
+            </div>
+          )}
 
           {(preview || showGroupNudge) && cart?.restaurant_id && (
             <div className="flex flex-wrap items-center justify-between gap-2 border-t border-curry/15 bg-curry/5 px-3 py-2 text-xs text-ink">
