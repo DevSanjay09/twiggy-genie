@@ -1,0 +1,84 @@
+@import "tailwindcss";
+
+:root {
+  --steel: #f3f5f4;
+  --ink: #14231f;
+  --curry: #0f5c4a;
+  --turmeric: #f2b705;
+  --chilli: #c6362c;
+}
+
+@theme inline {
+  --color-steel: var(--steel);
+  --color-ink: var(--ink);
+  --color-curry: var(--curry);
+  --color-turmeric: var(--turmeric);
+  --color-chilli: var(--chilli);
+  --font-display: var(--font-bricolage), system-ui, sans-serif;
+  --font-sans: var(--font-instrument), system-ui, sans-serif;
+}
+
+body {
+  background: var(--steel);
+  color: var(--ink);
+  font-family: var(--font-instrument), system-ui, sans-serif;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.veg-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 14px;
+  height: 14px;
+  border: 1.5px solid #0f5c4a;
+  border-radius: 2px;
+  flex-shrink: 0;
+}
+.veg-mark::after {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 9999px;
+  background: #0f5c4a;
+}
+
+.nonveg-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 14px;
+  height: 14px;
+  border: 1.5px solid #c6362c;
+  border-radius: 2px;
+  flex-shrink: 0;
+}
+.nonveg-mark::after {
+  content: "";
+  width: 0;
+  height: 0;
+  border-left: 4px solid transparent;
+  border-right: 4px solid transparent;
+  border-bottom: 7px solid #c6362c;
+}
+
+.egg-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 14px;
+  height: 14px;
+  border: 1.5px solid #b88700;
+  border-radius: 2px;
+  flex-shrink: 0;
+}
+.egg-mark::after {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 9999px;
+  background: #b88700;
+}

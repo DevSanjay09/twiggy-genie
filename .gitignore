@@ -1,0 +1,13 @@
+node_modules/
+.next/
+out/
+coverage/
+.env
+.env.local
+.env.*.local
+*.log
+*.tsbuildinfo
+next-env.d.ts
+evals/results/*.json
+1797832421911-twiggy_genie_v1/
+twiggy-genie-kit.zip
