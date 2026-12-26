@@ -102,6 +102,7 @@ export function buildGenieSystemPrompt(params: {
     replyLanguage
       ? `- Reply in the SAME language as the user's input (detected language code: ${replyLanguage}).`
       : "- Reply in the SAME language and script/style as the user's message (English -> English, Hinglish -> Hinglish, Hindi -> Hindi, Tamil -> Tamil, Telugu -> Telugu, Kannada -> Kannada, etc.).",
+    "- If the user mentions ordering for a group, friends, office, team, or party, you may briefly add one line suggesting they click 'Share group order link' in the Kitchen Docket so everyone can add items from a shared link (without skipping preview_order).",
     "- Keep replies crisp and scannable.",
   ].join("\n");
 }

@@ -9,6 +9,22 @@ import { CallPanel, type CallTurn } from "@/components/CallPanel";
 import VoicePill, { type VoiceStopReason } from "@/components/VoicePill";
 import ThoughtLine from "@/components/ThoughtLine";
 import { readClientCache, writeClientCache } from "@/lib/client-cache";
+import { mentionsGroupOrder, type SuggestionChip } from "@/core/suggestions";
+
+interface FrequentItem {
+  dish_id: string;
+  dish_name: string;
+  restaurant_id: string;
+  restaurant_name: string;
+  order_count: number;
+  price_rupees: number;
+}
+
+interface SuggestionsResponse {
+  period: string;
+  suggestions: SuggestionChip[];
+  frequently_ordered: FrequentItem[];
+}
 
 interface CachedChatState {
   email: string;
@@ -134,6 +150,9 @@ export default function HomePage() {
   const [voiceError, setVoiceError] = useState<string | null>(null);
   const [liveOrder, setLiveOrder] = useState<LiveOrderUpdate | null>(null);
   const [inCall, setInCall] = useState(false);
+  const [suggestions, setSuggestions] = useState<SuggestionChip[]>([]);
+  const [frequentItems, setFrequentItems] = useState<FrequentItem[]>([]);
+  const [showGroupNudge, setShowGroupNudge] = useState(false);
 
   const recorderRef = useRef<MediaRecorder | null>(null);
   const chunksRef = useRef<Blob[]>([]);
@@ -301,6 +320,27 @@ export default function HomePage() {
   }, [busy, loadingCopy]);
 
   useEffect(() => {
+    let active = true;
+    const cachedSug = readClientCache<SuggestionsResponse>("suggestions");
+    if (cachedSug) {
+      setSuggestions(cachedSug.suggestions);
+      setFrequentItems(cachedSug.frequently_ordered);
+    }
+    fetch("/api/suggestions")
+      .then(async (res) => {
+        if (!res.ok || !active) return;
+        const data = (await res.json()) as SuggestionsResponse;
+        setSuggestions(data.suggestions ?? []);
+        setFrequentItems(data.frequently_ordered ?? []);
+        writeClientCache("suggestions", data);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
     if (inCall) return;
     endRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
   }, [messages, busy, transcribing, inCall]);
@@ -337,6 +377,7 @@ export default function HomePage() {
     setBusy(true);
     setVoiceError(null);
     if (text.trim()) {
+      setShowGroupNudge(mentionsGroupOrder(text));
       setMessages((prev) => [
         ...prev,
         { id: crypto.randomUUID(), role: "user", content: text.trim() },
@@ -787,6 +828,33 @@ export default function HomePage() {
                     &ldquo;kuch teekha mangwao, 300 ke andar, mungfali nahi&rdquo;
                   </button>
                 </div>
+
+                {(suggestions.length > 0 || frequentItems.length > 0) && (
+                  <div className="flex max-w-lg flex-wrap justify-center gap-1.5">
+                    {suggestions.map((s) => (
+                      <button
+                        key={s.label}
+                        type="button"
+                        onClick={() => setInput(s.prompt)}
+                        className="rounded-full border border-curry/25 bg-curry/6 px-3 py-1 text-[11px] font-medium text-ink hover:bg-curry/12"
+                      >
+                        {s.label}
+                      </button>
+                    ))}
+                    {frequentItems.map((f) => (
+                      <button
+                        key={f.dish_id}
+                        type="button"
+                        onClick={() =>
+                          setInput(`Order ${f.dish_name} from ${f.restaurant_name} again`)
+                        }
+                        className="rounded-full border border-ink/15 bg-white px-3 py-1 text-[11px] font-medium text-ink/80 hover:bg-ink/5 tabular-nums"
+                      >
+                        Frequent: {f.dish_name} · ₹{f.price_rupees}
+                      </button>
+                    ))}
+                  </div>
+                )}
               </div>
             ) : null}
 
@@ -926,6 +994,19 @@ export default function HomePage() {
 
             <div ref={endRef} />
           </div>
+
+          {(preview || showGroupNudge) && cart?.restaurant_id && (
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-curry/15 bg-curry/5 px-3 py-2 text-xs text-ink">
+              <span>Ordering with friends or your team?</span>
+              <button
+                type="button"
+                onClick={() => void handleStartGroupOrder()}
+                className="rounded border border-curry/30 bg-white px-2.5 py-1 font-semibold text-curry hover:bg-curry/10"
+              >
+                Create a group order link?
+              </button>
+            </div>
+          )}
 
           {voiceError && (
             <p className="border-t border-chilli/20 bg-chilli/8 px-3 py-1.5 text-xs font-medium text-chilli">
